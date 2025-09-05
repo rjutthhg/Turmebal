@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гора Банк</title>
+<style>
+body, html {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  font-family: Arial, sans-serif; background: linear-gradient(180deg, #004d40, #00251a);
+  color: white; overflow: hidden;
+}
+header {
+  position: absolute; top: 20px; left: 20px; font-size: 20px; font-weight: bold; color: #a7ffeb; display:flex; align-items:center;
+}
+.circle {
+  width: 30px; height: 30px; margin-right:10px;
+  background: radial-gradient(circle,#4caf50,#1b5e20); border-radius:50%;
+  display:flex; justify-content:center; align-items:center; font-size:18px; color:white; cursor:pointer;
+}
+.screen { display:none; width:100%; height:100%; box-sizing:border-box; padding:20px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+.logo { width:80px; height:80px; background: radial-gradient(circle,#4caf50,#1b5e20); border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:36px; font-weight:bold; color:white; margin-bottom:20px; box-shadow:0 0 15px rgba(0,255,100,0.8);}
+h2 {margin-bottom:15px; font-size:20px;}
+.btn {background: linear-gradient(45deg,#00e676,#1de9b6); color:#003d33; padding:10px; margin-top:15px; border:none; border-radius:10px; font-size:16px; width:100%; cursor:pointer; font-weight:bold;}
+input {font-size:16px; text-align:center; padding:8px; margin-top:10px; width:100%; border-radius:10px; border:none; outline:none;}
+.error {color:#ff5252; font-size:14px; margin-top:10px;}
+.dots {display:flex; justify-content:center; margin-top:15px;}
+.dot {width:12px; height:12px; margin:0 6px; background:#69f0ae; border-radius:50%; animation:blink 1s infinite alternate;}
+.dot:nth-child(2){animation-delay:0.3s;}
+.dot:nth-child(3){animation-delay:0.6s;}
+@keyframes blink {from{opacity:0.2; transform:scale(0.8);} to{opacity:1; transform:scale(1.2);}}
+.locked {font-size:20px; color:#ff5252; font-weight:bold;}
+.payment-box {width:80%; max-width:250px; padding:15px; margin-top:10px; border-radius:12px; background: rgba(0,255,100,0.2); cursor:pointer; font-weight:bold;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="circle" onclick="askSettingsLogin()">⛰</div> Гора Банк
+</header>
+
+<div class="logo">⛰</div>
+
+<!-- Вход -->
+<div class="screen" id="loginScreen" style="display:flex;">
+  <h2>Вход</h2>
+  <input type="text" id="login" placeholder="Логин"><br>
+  <input type="password" id="password" placeholder="Пароль"><br>
+  <button class="btn" onclick="checkLogin(false)">Войти</button>
+  <div id="error" class="error"></div>
+</div>
+
+<!-- Настройки вход -->
+<div class="screen" id="settingsLogin">
+  <h2>Доступ к настройкам</h2>
+  <input type="text" id="setLogin" placeholder="Логин"><br>
+  <input type="password" id="setPassword" placeholder="Пароль"><br>
+  <button class="btn" onclick="checkLogin(true)">Войти</button>
+  <div id="setError" class="error"></div>
+</div>
+
+<!-- Настройки -->
+<div class="screen" id="settingsScreen">
+  <h2>Настройки</h2>
+  <button class="btn" onclick="lockTerminal()">Заблокировать терминал</button>
+  <button class="btn" onclick="selfService()">Терминал самообслуживания</button>
+  <button class="btn" onclick="backToMain()">Обычный режим</button>
+</div>
+
+<!-- Экран суммы -->
+<div class="screen" id="sumScreen">
+  <h2>Введите сумму</h2>
+  <input type="number" id="amount" placeholder="Сумма"><br>
+  <button class="btn" onclick="goToCard()">Продолжить</button>
+</div>
+
+<!-- Экран карты -->
+<div class="screen" id="cardScreen">
+  <h2>Выберите способ оплаты</h2>
+  <div class="payment-box" onclick="askPin('card')">Приложить карту</div>
+  <div class="payment-box" onclick="askPin('smile')">Оплата улыбкой</div>
+</div>
+
+<!-- ПИН-код -->
+<div class="screen" id="pinScreen">
+  <h2>Введите ПИН-код</h2>
+  <input type="password" id="pin" maxlength="4"><br>
+  <button class="btn" onclick="processPayment()">Продолжить</button>
+</div>
+
+<!-- Обработка -->
+<div class="screen" id="processScreen">
+  <h2>Обработка...</h2>
+  <div class="dots">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+</div>
+
+<!-- Успех -->
+<div class="screen" id="successScreen">
+  <h2 style="color:#69f0ae;">✔ Операция успешна</h2>
+  <p id="resultText"></p>
+  <button class="btn" onclick="goHome()">Продолжить</button>
+</div>
+
+<!-- Заблокирован -->
+<div class="screen" id="lockedScreen">
+  <h2 class="locked">✖ Терминал заблокирован</h2>
+  <button class="btn" onclick="unlockTerminal()">Разблокировать кассу</button>
+</div>
+
+<script>
+let selfMode=false; let savedAmount=0; let currentPayment='';
+
+function hideAll(){document.querySelectorAll('.screen').forEach(el=>el.style.display='none');}
+
+function checkLogin(isSettings){
+  const login=isSettings?document.getElementById("setLogin").value:document.getElementById("login").value;
+  const pass=isSettings?document.getElementById("setPassword").value:document.getElementById("password").value;
+  if(login==="Denis" && pass==="kasa12568"){
+    if(isSettings){hideAll();document.getElementById("settingsScreen").style.display='flex';}
+    else{hideAll();document.getElementById("sumScreen").style.display='flex';}
+  }else{
+    if(isSettings) document.getElementById("setError").textContent="Неверный логин или пароль!";
+    else document.getElementById("error").textContent="Неверный логин или пароль!";
+  }
+}
+
+function askSettingsLogin(){hideAll();document.getElementById("settingsLogin").style.display='flex';}
+function lockTerminal(){hideAll();document.getElementById("lockedScreen").style.display='flex';}
+function unlockTerminal(){hideAll();document.getElementById("loginScreen").style.display='flex';}
+function selfService(){selfMode=true; hideAll(); document.getElementById("sumScreen").style.display='flex';}
+function backToMain(){selfMode=false; hideAll(); document.getElementById("sumScreen").style.display='flex';}
+
+function goToCard(){
+  let sum=document.getElementById("amount").value;
+  if(!sum || sum<=0){alert("Введите сумму!"); return;}
+  savedAmount=sum;
+  hideAll(); document.getElementById("cardScreen").style.display='flex';
+}
+
+function askPin(paymentType){currentPayment=paymentType; hideAll(); document.getElementById("pinScreen").style.display='flex';}
+
+function processPayment(){
+  hideAll(); document.getElementById("processScreen").style.display='flex';
+  setTimeout(()=>{
+    hideAll(); document.getElementById("successScreen").style.display='flex';
+    document.getElementById("resultText").textContent="-"+savedAmount+" руб.";
+  }, 3000);
+}
+
+function goHome(){
+  if(selfMode){ hideAll(); document.getElementById("cardScreen").style.display='flex'; }
+  else{ hideAll(); document.getElementById("sumScreen").style.display='flex'; }
+}
+</script>
+</body>
+</html>
